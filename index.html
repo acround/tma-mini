@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Telegram Mini App Base</title>
+    <!-- Подключаем основной скрипт Telegram -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-color: var(--tg-theme-bg-color, #ffffff);
+            color: var(--tg-theme-text-color, #222222);
+            transition: all 0.2s ease;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center min-h-screen p-6">
+
+    <div id="app" class="w-full max-w-sm text-center space-y-6">
+        <h1 class="text-2xl font-bold">Привет, <span id="user-name">Гость</span>!</h1>
+        
+        <div class="p-4 rounded-xl bg-slate-100 dark:bg-slate-800 text-left text-sm space-y-2">
+            <p><strong>Версия SDK:</strong> <span id="sdk-version">...</span></p>
+            <p><strong>Платформа:</strong> <span id="platform">...</span></p>
+            <p><strong>Цветовая схема:</strong> <span id="color-scheme">...</span></p>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4">
+            <button onclick="showAlert()" class="w-full py-3 px-6 rounded-lg font-medium transition-all active:scale-95" 
+                    style="background-color: var(--tg-theme-button-color, #0088cc); color: var(--tg-theme-button-text-color, #ffffff);">
+                Показать Alert
+            </button>
+
+            <button onclick="toggleMainButton()" id="main-btn-trigger" class="w-full py-3 px-6 rounded-lg font-medium border-2 border-dashed border-slate-300">
+                Включить Main Button
+            </button>
+
+            <button onclick="closeApp()" class="text-red-500 font-medium py-2">
+                Закрыть приложение
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Инициализация WebApp
+        const tg = window.Telegram.WebApp;
+
+        // Расширяем приложение на всю высоту
+        tg.expand();
+
+        // Установка данных пользователя
+        const user = tg.initDataUnsafe?.user;
+        if (user) {
+            document.getElementById('user-name').innerText = user.first_name + (user.last_name ? ' ' + user.last_name : '');
+        }
+
+        // Вывод технической информации
+        document.getElementById('sdk-version').innerText = tg.version;
+        document.getElementById('platform').innerText = tg.platform;
+        document.getElementById('color-scheme').innerText = tg.colorScheme;
+
+        // Функция показа нативного окна Telegram
+        function showAlert() {
+            tg.showAlert("Это нативное уведомление Telegram!");
+        }
+
+        // Работа с Main Button (главная кнопка внизу интерфейса ТГ)
+        let isMainBtnActive = false;
+        function toggleMainButton() {
+            if (!isMainBtnActive) {
+                tg.MainButton.setText("ОТПРАВИТЬ ДАННЫЕ");
+                tg.MainButton.show();
+                document.getElementById('main-btn-trigger').innerText = "Скрыть Main Button";
+            } else {
+                tg.MainButton.hide();
+                document.getElementById('main-btn-trigger').innerText = "Включить Main Button";
+            }
+            isMainBtnActive = !isMainBtnActive;
+        }
+
+        // Обработка нажатия на Main Button
+        tg.onEvent('mainButtonClicked', function() {
+            tg.sendData("Привет из Mini App!"); // Отправляет строку боту (работает только в клавиатурных кнопках)
+            tg.showConfirm("Данные отправлены боту. Закрыть приложение?", (confirm) => {
+                if (confirm) tg.close();
+            });
+        });
+
+        function closeApp() {
+            tg.close();
+        }
+
+        // Сообщаем Telegram, что приложение готово к отображению
+        tg.ready();
+    </script>
+</body>
+</html>
